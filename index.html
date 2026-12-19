@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AMAC Flood Portal – Stage 0</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    h1 { font-size: 1.5rem; }
+    #status { color: #555; }
+    #status.error { color: #b00020; }
+    #ward-list li { padding: 0.25rem 0; border-bottom: 1px solid #eee; }
+  </style>
+</head>
+<body>
+  <h1>AMAC Flood Portal</h1>
+  <p id="status">Loading wards…</p>
+  <ul id="ward-list"></ul>
+
+  <script type="module">
+    const NAME_FIELD = "wardname";
+    const DATA_URL = "./data/AMAC_wards.geojson";
+
+    const statusEl = document.querySelector("#status");
+    const listEl = document.querySelector("#ward-list");
+
+    async function loadGeoJSON(url) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Could not load ${url} (HTTP ${response.status})`);
+      }
+      const data = await response.json();
+      if (data.type !== "FeatureCollection" || !Array.isArray(data.features)) {
+        throw new Error("File is not a GeoJSON FeatureCollection");
+      }
+      return data;
+    }
+
+    function renderWardList(features) {
+      const names = features
+        .map(({ properties }) => properties?.[NAME_FIELD] ?? "(unnamed ward)")
+        .sort((a, b) => a.localeCompare(b));
+
+      for (const name of names) {
+        const li = document.createElement("li");
+        li.textContent = name;
+        listEl.appendChild(li);
+      }
+      return names;
+    }
+
+    async function main() {
+      try {
+        const geojson = await loadGeoJSON(DATA_URL);
+        const { features } = geojson;
+
+        console.log(`Loaded ${features.length} features`);
+        console.log("First feature:", features[0]);
+
+        const names = renderWardList(features);
+        statusEl.textContent = `${names.length} wards loaded`;
+      } catch (error) {
+        console.error(error);
+        statusEl.textContent = `Error: ${error.message}`;
+        statusEl.classList.add("error");
+      }
+    }
+
+    main();
+  </script>
+</body>
+</html>
